@@ -1,0 +1,30 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: elt_postgres
+    environment:
+      POSTGRES_USER: elt_user
+      POSTGRES_PASSWORD: elt_pass
+      POSTGRES_DB: elt_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./migrations:/docker-entrypoint-initdb.d
+      - pgdata:/var/lib/postgresql/data
+
+  connector:
+    build: .
+    container_name: elt_connector
+    depends_on:
+      - postgres
+    environment:
+      GITHUB_OWNER: golang
+      GITHUB_REPO: go
+      DATABASE_URL: postgres://elt_user:elt_pass@postgres:5432/elt_db?sslmode=disable
+      SYNC_INTERVAL_SECONDS: "60"
+      PAGE_SIZE: "20"
+
+volumes:
+  pgdata:
